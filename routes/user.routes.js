@@ -10,6 +10,7 @@ import {
 } from "../controllers/user.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { sendOtp } from "../controllers/otp.controller.js";
+import { verifyOtp } from "../utils/otpStorage.js";
 
 import {
   loginLimiter,

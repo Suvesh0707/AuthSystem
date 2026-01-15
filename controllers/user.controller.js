@@ -4,6 +4,8 @@ import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
+import { verifyOtp } from "../utils/otpStorage.js";
+import { deleteOtp } from "../utils/otpStorage.js";
 
 /* =========================
    HELPERS
