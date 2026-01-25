@@ -7,10 +7,17 @@ import {
   getMe,
   forgotPassword,
   resetPasswordWithOtp,
+  submitContact,
 } from "../controllers/user.controller.js";
+import {
+  lookupPincode,
+  addAddress,
+  getMyAddresses,
+  updateAddress,
+  deleteAddress,
+} from "../controllers/address.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 import { sendOtp } from "../controllers/otp.controller.js";
-import { verifyOtp } from "../utils/otpStorage.js";
 
 import {
   loginLimiter,
@@ -76,5 +83,19 @@ router.post("/forgot-password",forgotPasswordLimiter, forgotPassword);
  @access  Public
 */
 router.post("/reset-password", resetPasswordWithOtp);
+
+/*
+ @route   POST /api/users/contact
+ @desc    Submit contact form
+ @access  Private
+*/
+router.post("/contact", protect, submitContact);
+
+/* Address routes */
+router.get("/addresses/pincode/:pincode", lookupPincode);
+router.post("/addresses", protect, addAddress);
+router.get("/addresses", protect, getMyAddresses);
+router.put("/addresses/:id", protect, updateAddress);
+router.delete("/addresses/:id", protect, deleteAddress);
 
 export default router;

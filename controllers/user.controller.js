@@ -12,21 +12,27 @@ import { deleteOtp } from "../utils/otpStorage.js";
 ========================= */
 
 // Generate JWT
-const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: "10d",
-  });
+const generateToken = (user) => {
+  return jwt.sign(
+    {
+      id: user._id,
+      role: user.role,
+    },
+    process.env.JWT_SECRET,
+    { expiresIn: "10d" }
+  );
 };
+
 
 // Send JWT as HTTP-only cookie
 const sendTokenResponse = (res, user, statusCode = 200) => {
-  const token = generateToken(user._id);
+  const token = generateToken(user);
 
   res.cookie("token", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: 10 * 24 * 60 * 60 * 1000, // 10 days
+    sameSite: "lax",
+    maxAge: 10 * 24 * 60 * 60 * 1000,
   });
 
   res.status(statusCode).json({
@@ -35,10 +41,11 @@ const sendTokenResponse = (res, user, statusCode = 200) => {
       id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role,
+      role: user.role, // ✅ frontend needs this
     },
   });
 };
+
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -276,6 +283,49 @@ export const resetPasswordWithOtp = asyncHandler(async (req, res) => {
   await user.save();
 
   sendTokenResponse(res, user);
+});
+
+/* =========================
+   CONTACT FORM
+========================= */
+export const submitContact = asyncHandler(async (req, res) => {
+  const { name, email, subject, message } = req.body;
+
+  if (!name || !email || !subject || !message) {
+    res.status(400);
+    throw new Error("All fields are required");
+  }
+
+  // Send email
+  const transporter = nodemailer.createTransport({
+    service: process.env.EMAIL_SERVICE || "gmail",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: process.env.EMAIL_USER,
+    subject: `Contact Form: ${subject}`,
+    html: `
+      <h2>New Contact Form Submission</h2>
+      <p><strong>Name:</strong> ${name}</p>
+      <p><strong>Email:</strong> ${email}</p>
+      <p><strong>Subject:</strong> ${subject}</p>
+      <p><strong>Message:</strong></p>
+      <p>${message.replace(/\n/g, '<br>')}</p>
+    `,
+    replyTo: email,
+  };
+
+  await transporter.sendMail(mailOptions);
+
+  res.status(200).json({
+    success: true,
+    message: "Your message has been sent successfully. We will get back to you soon!",
+  });
 });
 
 
